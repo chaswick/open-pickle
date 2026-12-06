@@ -78,6 +78,17 @@ public class OpsRecentActivityEmailJob {
       return false;
     }
     String normalized = recipient.trim().toLowerCase(Locale.ROOT);
-    return !normalized.endsWith(".invalid");
+    if (normalized.endsWith(".invalid")) {
+      return false;
+    }
+    if (activityAuditEnabled) {
+      String supportEmail = operatorProperties.getSupportEmail().trim().toLowerCase(Locale.ROOT);
+      if (normalized.equals(supportEmail)) {
+        log.warn(
+            "Ops recent-activity email skipped because route summaries must go to a restricted ops inbox.");
+        return false;
+      }
+    }
+    return true;
   }
 }
