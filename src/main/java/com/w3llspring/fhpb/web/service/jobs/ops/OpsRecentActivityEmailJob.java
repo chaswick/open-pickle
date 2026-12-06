@@ -9,6 +9,7 @@ import jakarta.mail.MessagingException;
 import java.util.Locale;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -21,6 +22,12 @@ public class OpsRecentActivityEmailJob {
   private final OperatorProperties operatorProperties;
   private final OpsRecentActivityReportService reportService;
   private final EmailService emailService;
+
+  @Value("${fhpb.activity.audit.enabled:false}")
+  private boolean activityAuditEnabled;
+
+  @Value("${ops.recent-activity.recipient:}")
+  private String activityReportRecipient;
 
   public OpsRecentActivityEmailJob(
       OpsRecentActivityProperties properties,
@@ -42,14 +49,16 @@ public class OpsRecentActivityEmailJob {
       if (!properties.isEnabled()) {
         return;
       }
-      if (!hasDeliverableSupportEmail()) {
-        log.warn("Ops recent-activity email skipped because support email is not configured.");
+      String recipient = reportRecipient();
+      if (!hasDeliverableRecipient(recipient)) {
+        log.warn(
+            "Ops recent-activity email skipped because its configured recipient is unavailable.");
         return;
       }
 
       OpsRecentActivityReportService.EmailReport report = reportService.buildEmailReport();
-      send(operatorProperties.getSupportEmail(), report);
-      log.info("Ops recent-activity email sent to {}", operatorProperties.getSupportEmail());
+      send(recipient, report);
+      log.info("Ops recent-activity email sent to {}", recipient);
     } catch (Exception ex) {
       log.error("Ops recent-activity email failed: {}", ex.getMessage(), ex);
     }
@@ -60,12 +69,15 @@ public class OpsRecentActivityEmailJob {
     emailService.sendHtml(to, report.subject(), report.html());
   }
 
-  private boolean hasDeliverableSupportEmail() {
-    String supportEmail = operatorProperties.getSupportEmail();
-    if (supportEmail == null || supportEmail.isBlank()) {
+  private String reportRecipient() {
+    return activityAuditEnabled ? activityReportRecipient : operatorProperties.getSupportEmail();
+  }
+
+  private boolean hasDeliverableRecipient(String recipient) {
+    if (recipient == null || recipient.isBlank()) {
       return false;
     }
-    String normalized = supportEmail.trim().toLowerCase(Locale.ROOT);
+    String normalized = recipient.trim().toLowerCase(Locale.ROOT);
     return !normalized.endsWith(".invalid");
   }
 }

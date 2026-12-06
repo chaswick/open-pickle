@@ -6,7 +6,6 @@ import com.w3llspring.fhpb.web.model.User;
 import com.w3llspring.fhpb.web.service.CompetitionAutoModerationService;
 import com.w3llspring.fhpb.web.service.LadderConfigService;
 import com.w3llspring.fhpb.web.service.MatchDashboardService;
-import com.w3llspring.fhpb.web.service.user.UserAccountSettingsService;
 import com.w3llspring.fhpb.web.util.AuthenticatedUserSupport;
 import com.w3llspring.fhpb.web.util.PublicSiteUrls;
 import com.w3llspring.fhpb.web.util.ReturnToSanitizer;
@@ -29,7 +28,6 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 @ControllerAdvice
 public class GlobalModelAttributes {
 
-  private final UserRepository userRepository;
   private final int ladderMaxMembers;
   private final int defaultMaxOwnedLadders;
   private final String assetVersion;
@@ -51,15 +49,12 @@ public class GlobalModelAttributes {
   private LadderConfigService ladderConfigService;
   private MatchDashboardService matchDashboardService;
   private CompetitionAutoModerationService competitionAutoModerationService;
-  private UserAccountSettingsService userAccountSettingsService;
 
   @Autowired
   public GlobalModelAttributes(
-      UserRepository userRepository,
       LadderConfigService ladderConfigService,
       MatchDashboardService matchDashboardService,
       CompetitionAutoModerationService competitionAutoModerationService,
-      UserAccountSettingsService userAccountSettingsService,
       @Value("${fhpb.ladder.max-members:20}") int ladderMaxMembers,
       @Value("${fhpb.ladder.max-per-user:3}") int defaultMaxOwnedLadders,
       @Value("${fhpb.assets.version:20260313a}") String assetVersion,
@@ -77,11 +72,9 @@ public class GlobalModelAttributes {
           int competitionAutoModWarningTwoThreshold,
       @Value("${fhpb.automod.competition.block-expired-confirmations:7}")
           int competitionAutoModBlockThreshold) {
-    this.userRepository = userRepository;
     this.ladderConfigService = ladderConfigService;
     this.matchDashboardService = matchDashboardService;
     this.competitionAutoModerationService = competitionAutoModerationService;
-    this.userAccountSettingsService = userAccountSettingsService;
     this.ladderMaxMembers = ladderMaxMembers;
     this.defaultMaxOwnedLadders = defaultMaxOwnedLadders;
     this.assetVersion = assetVersion;
@@ -119,8 +112,6 @@ public class GlobalModelAttributes {
       @Value("${fhpb.automod.competition.block-expired-confirmations:7}")
           int competitionAutoModBlockThreshold) {
     this(
-        userRepository,
-        null,
         null,
         null,
         null,
@@ -191,8 +182,6 @@ public class GlobalModelAttributes {
 
     User user = AuthenticatedUserSupport.currentUser(authentication);
     if (user != null) {
-      updateLastSeenIfHomeRequest(user, request);
-
       String name = user.getNickName();
       model.addAttribute("userName", name);
       // SECURITY: Create a sanitized user object without email exposure
@@ -292,24 +281,6 @@ public class GlobalModelAttributes {
     return sanitized;
   }
 
-  private void updateLastSeenIfHomeRequest(User user, HttpServletRequest request) {
-    if (user.getId() == null || request == null) {
-      return;
-    }
-
-    String requestPath = resolveRequestPath(request);
-    if (!(requestPath.isEmpty() || "/".equals(requestPath))) {
-      return;
-    }
-
-    User managedUser = userRepository.findById(user.getId()).orElse(null);
-    if (managedUser != null && userAccountSettingsService != null) {
-      Instant seenAt = Instant.now();
-      userAccountSettingsService.touchLastSeen(user.getId(), seenAt);
-      user.setLastSeenAt(seenAt);
-    }
-  }
-
   private boolean isPwaInstallEligible(User user) {
     if (user == null) {
       return false;
@@ -330,19 +301,5 @@ public class GlobalModelAttributes {
 
   private String resolvePublicMetadataBaseUrl(HttpServletRequest request) {
     return PublicSiteUrls.baseUrl(publicBaseUrl, operatorProperties.getPublicUrl(), request);
-  }
-
-  private String resolveRequestPath(HttpServletRequest request) {
-    String uri = request.getRequestURI();
-    if (uri == null) {
-      return "";
-    }
-
-    String contextPath = request.getContextPath();
-    if (contextPath != null && !contextPath.isEmpty() && uri.startsWith(contextPath)) {
-      return uri.substring(contextPath.length());
-    }
-
-    return uri;
   }
 }

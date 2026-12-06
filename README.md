@@ -198,6 +198,12 @@ If you self-host, treat this repo as the application source and create your own 
 Build release images with `docker compose build --pull` to refresh the Java base images.
 Operator-specific legal text, support links, analytics IDs, and donation links have been replaced with neutral defaults or placeholders and should be customized in your own deployment.
 
+Detailed authenticated route auditing is disabled by default (`FHPB_ACTIVITY_AUDIT_ENABLED=false`).
+When enabled, it records user IDs, HTTP methods, and controller route templates without URL values
+or query strings in `logs/activity.log`; archived activity logs are retained for up to 30 days
+with a 256 MB size cap. Operators should enable it only when needed and reflect that use in their
+privacy notice.
+
 ### Search metadata
 
 Set `FHPB_PUBLIC_BASE_URL` to the deployment's preferred public HTTPS origin. This value
