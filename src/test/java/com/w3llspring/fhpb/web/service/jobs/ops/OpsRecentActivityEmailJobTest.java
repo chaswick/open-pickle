@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class OpsRecentActivityEmailJobTest {
@@ -82,5 +83,53 @@ class OpsRecentActivityEmailJobTest {
     verify(reportService).buildEmailReport();
     verify(emailService)
         .sendHtml("ops@example.com", "Ops: Recent activity 2026-04-14", "<html>report</html>");
+  }
+
+  @Test
+  void sendDailyReportSkipsWhenActivityRecipientIsTheSupportEmail() throws Exception {
+    OpsRecentActivityProperties properties = new OpsRecentActivityProperties();
+    properties.setEnabled(true);
+
+    OperatorProperties operatorProperties = new OperatorProperties();
+    operatorProperties.setSupportEmail("ops@example.com");
+
+    OpsRecentActivityEmailJob job =
+        new OpsRecentActivityEmailJob(properties, operatorProperties, reportService, emailService);
+    ReflectionTestUtils.setField(job, "activityAuditEnabled", true);
+    ReflectionTestUtils.setField(job, "activityReportRecipient", " OPS@example.com ");
+
+    job.sendDailyReport();
+
+    verify(reportService, never()).buildEmailReport();
+    verify(emailService, never())
+        .sendHtml(
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.any());
+  }
+
+  @Test
+  void sendDailyReportUsesRestrictedRecipientWhenActivityAuditIsEnabled() throws Exception {
+    OpsRecentActivityProperties properties = new OpsRecentActivityProperties();
+    properties.setEnabled(true);
+
+    OperatorProperties operatorProperties = new OperatorProperties();
+    operatorProperties.setSupportEmail("support@example.com");
+
+    OpsRecentActivityReportService.EmailReport report =
+        new OpsRecentActivityReportService.EmailReport(
+            "Ops: Recent activity 2026-04-14", "<html>report</html>", "report");
+    when(reportService.buildEmailReport()).thenReturn(report);
+
+    OpsRecentActivityEmailJob job =
+        new OpsRecentActivityEmailJob(properties, operatorProperties, reportService, emailService);
+    ReflectionTestUtils.setField(job, "activityAuditEnabled", true);
+    ReflectionTestUtils.setField(job, "activityReportRecipient", "private-ops@example.com");
+
+    job.sendDailyReport();
+
+    verify(reportService).buildEmailReport();
+    verify(emailService)
+        .sendHtml("private-ops@example.com", "Ops: Recent activity 2026-04-14", "<html>report</html>");
   }
 }
