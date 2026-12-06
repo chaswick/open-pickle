@@ -25,9 +25,14 @@ public interface UserRepository extends JpaRepository<User, Long> {
   @Query("select u from User u where u.id = :id")
   Optional<User> findByIdForUpdate(@Param("id") Long id);
 
-  @Modifying(clearAutomatically = true, flushAutomatically = true)
-  @Query("update User u set u.lastSeenAt = :lastSeenAt where u.id = :id")
-  int updateLastSeenAtById(@Param("id") Long id, @Param("lastSeenAt") Instant lastSeenAt);
+  @Modifying(flushAutomatically = true)
+  @Query(
+      "update User u set u.lastSeenAt = :lastSeenAt "
+          + "where u.id = :id and (u.lastSeenAt is null or u.lastSeenAt < :cutoff)")
+  int updateLastSeenAtByIdIfOlderThan(
+      @Param("id") Long id,
+      @Param("cutoff") Instant cutoff,
+      @Param("lastSeenAt") Instant lastSeenAt);
 
   public User findByResetPasswordToken(String token);
 

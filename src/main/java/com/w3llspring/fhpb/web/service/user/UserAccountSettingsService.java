@@ -3,12 +3,15 @@ package com.w3llspring.fhpb.web.service.user;
 import com.w3llspring.fhpb.web.db.UserRepository;
 import com.w3llspring.fhpb.web.model.Trophy;
 import com.w3llspring.fhpb.web.model.User;
+import java.time.Duration;
 import java.time.Instant;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class UserAccountSettingsService {
+
+  public static final Duration LAST_SEEN_WRITE_INTERVAL = Duration.ofMinutes(5);
 
   private final UserRepository userRepository;
 
@@ -56,11 +59,19 @@ public class UserAccountSettingsService {
   }
 
   @Transactional
-  public void touchLastSeen(Long userId, Instant lastSeenAt) {
+  public void touchLastSeenIfStale(Long userId, Instant lastSeenAt) {
     if (userId == null) {
       return;
     }
-    userRepository.updateLastSeenAtById(userId, lastSeenAt != null ? lastSeenAt : Instant.now());
+    Instant effectiveLastSeenAt = lastSeenAt != null ? lastSeenAt : Instant.now();
+    userRepository.updateLastSeenAtByIdIfOlderThan(
+        userId, effectiveLastSeenAt.minus(LAST_SEEN_WRITE_INTERVAL), effectiveLastSeenAt);
+  }
+
+  /** Retained for existing integrations; new request tracking should use the throttled method. */
+  @Transactional
+  public void touchLastSeen(Long userId, Instant lastSeenAt) {
+    touchLastSeenIfStale(userId, lastSeenAt);
   }
 
   private User findUserForUpdate(Long userId) {

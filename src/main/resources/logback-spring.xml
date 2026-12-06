@@ -94,6 +94,26 @@
     <appender-ref ref="PERF_FILE" />
   </logger>
 
+  <appender name="ACTIVITY_FILE" class="ch.qos.logback.core.rolling.RollingFileAppender">
+    <file>logs/activity.log</file>
+    <rollingPolicy class="ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy">
+      <!-- Keep authenticated route events for 30 days with a strict archive size cap. -->
+      <fileNamePattern>logs/activity.%d{yyyy-MM-dd}.%i.log</fileNamePattern>
+      <maxFileSize>20MB</maxFileSize>
+      <maxHistory>30</maxHistory>
+      <totalSizeCap>256MB</totalSizeCap>
+      <cleanHistoryOnStart>true</cleanHistoryOnStart>
+    </rollingPolicy>
+    <encoder>
+      <pattern>%msg%n</pattern>
+    </encoder>
+  </appender>
+
+  <!-- Events contain numeric user IDs and route templates, without URL values or query strings. -->
+  <logger name="com.w3llspring.fhpb.activity" level="INFO" additivity="false">
+    <appender-ref ref="ACTIVITY_FILE" />
+  </logger>
+
   <!-- Framework web logs stay at the root INFO level by default.
        Opt into DEBUG via application properties when actively debugging request flow. -->
 
