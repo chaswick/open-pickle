@@ -70,7 +70,12 @@ public class OpsRecentActivityEmailJob {
   }
 
   private String reportRecipient() {
-    return activityAuditEnabled ? activityReportRecipient : operatorProperties.getSupportEmail();
+    if (!activityAuditEnabled
+        || activityReportRecipient == null
+        || activityReportRecipient.isBlank()) {
+      return operatorProperties.getSupportEmail();
+    }
+    return activityReportRecipient.trim();
   }
 
   private boolean hasDeliverableRecipient(String recipient) {
@@ -80,14 +85,6 @@ public class OpsRecentActivityEmailJob {
     String normalized = recipient.trim().toLowerCase(Locale.ROOT);
     if (normalized.endsWith(".invalid")) {
       return false;
-    }
-    if (activityAuditEnabled) {
-      String supportEmail = operatorProperties.getSupportEmail().trim().toLowerCase(Locale.ROOT);
-      if (normalized.equals(supportEmail)) {
-        log.warn(
-            "Ops recent-activity email skipped because route summaries must go to a restricted ops inbox.");
-        return false;
-      }
     }
     return true;
   }
