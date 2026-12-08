@@ -14,7 +14,7 @@ public class BrandingProperties {
   private static final String DEFAULT_LANDING_PAGE_TITLE =
       "Make your next pickleball session count.";
   private static final String DEFAULT_LANDING_META_DESCRIPTION =
-      "Plan pickleball sessions, share invites, and build round robin schedules. Set player limits and waitlists, log scores, and track standings with friends.";
+      "Plan pickleball sessions, round robin schedules, and waitlists. Join six-week seasons with rating resets, log scores, and track standings with friends.";
   private static final String DEFAULT_LANDING_KICKER = "Community-driven Pickleball";
   private static final String DEFAULT_MANIFEST_THEME_COLOR = "#2d4a3b";
   private static final String DEFAULT_MANIFEST_BACKGROUND_COLOR = "#2d4a3b";
